@@ -1,0 +1,9 @@
+# Project exclude paths
+/.gradle/
+/androidApp/build/
+/build/
+/desktopApp/build/
+/desktopApp/build/classes/kotlin/main/
+/shared/build/
+/shared/build/classes/kotlin/android/main/
+/shared/build/classes/kotlin/jvm/main/
