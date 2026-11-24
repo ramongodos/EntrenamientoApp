@@ -1,6 +1,6 @@
 # EntrenamientoApp
 
-Aplicación multiplataforma (**Android** y **Escritorio JVM**) desarrollada en **Kotlin Multiplatform + Compose Multiplatform** 
+Aplicación multiplataforma (**Android** y **Escritorio JVM**)
 
 Permite realizar rutinas de ejercicio en casa a 2–3 metros de distancia combinando **órdenes por voz**, **detección de postura por cámara** y **controles táctiles**.
 
