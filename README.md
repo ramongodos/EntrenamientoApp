@@ -27,4 +27,4 @@ Permite realizar rutinas de ejercicio en casa a 2–3 metros de distancia combin
 - **Android**: abrir el proyecto en Android Studio / IntelliJ IDEA y ejecutar
 - **Ordenador (JVM)**: ejecutar desde terminal con:
   ```bash
-  ./gradlew :composeApp:run
+ ./gradlew :desktopApp:clean :desktopApp:run --refresh-dependencies
