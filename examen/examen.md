@@ -65,4 +65,4 @@ ControlEntrenamiento.kt: linea 13
 Añadido ejercicio Media sentadilla en Rutinas.kt TipoEjercicio (MEDIA_SENTADILLA)
 Y como paso de rutina en ambas suave e intensa
 
------ FIN
+----- FIN ---
