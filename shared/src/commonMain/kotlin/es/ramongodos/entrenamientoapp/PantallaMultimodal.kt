@@ -117,6 +117,11 @@ fun PantallaMultimodal(
                         hablante.decir("No has comenzado a entrenar aún")
                     }
                 }
+                AccionControl.REPETIR -> {
+                    hablante.decir(
+                        texto = "Llevas $repeticionesActuales en $ejercicio"
+                    )
+                }
 
                 else -> {}
             }
@@ -150,6 +155,10 @@ fun PantallaMultimodal(
             is OrdenEntrenamiento.NoEntendida -> {
                 // Si pongo voz aquí se queda moñeca hablando consigo misma
             }
+
+            is OrdenEntrenamiento.Repite -> {
+                procesarAccionConOrigen(AccionControl.REPETIR, OrigenEntrada.VOZ)
+            }
         }
     }
 
@@ -177,6 +186,7 @@ fun PantallaMultimodal(
                     EstadoVoz.ESCUCHANDO -> Color.Green.copy(alpha = 0.2f)
                     EstadoVoz.PROCESANDO -> Color.Yellow.copy(alpha = 0.2f)
                     EstadoVoz.PARADO -> Color.LightGray
+                    EstadoVoz.SIN_MICRO -> Color.Gray
                 },
                 shape = RoundedCornerShape(8.dp)
             ) {
@@ -245,6 +255,10 @@ fun PantallaMultimodal(
                             TipoEjercicio.ZANCADAS -> {
                                 contadorZancadas.actualizar(nuevaPostura)
                             }
+                            TipoEjercicio.MEDIA_SENTADILLA -> {
+                                val grados = anguloRodilla(nuevaPostura)
+                                if (grados != null) contadorSentadillas.nuevoAngulo(grados) else false
+                            }
                         }
 
                         if (repCompletada) {
@@ -260,6 +274,7 @@ fun PantallaMultimodal(
                     Text("💡 Controles activos:", style = MaterialTheme.typography.titleSmall)
                     Text("• Voz: «empezar», «sigue», «pausa», «para», «siguiente», «terminar», «ayuda», «favorito», «otro»")
                     Text("• Táctil: Botones inferiores")
+                    Text("Voz: <<repite>> si quieres que repita el ejercicio que estás haciendo y el numero de repeticiones")
                 }
             }
 
@@ -326,6 +341,18 @@ fun PantallaMultimodal(
                         modifier = Modifier.weight(1f).sizeIn(minWidth = 56.dp, minHeight = 56.dp)
                     ) {
                         Text("Siguiente")
+                    }
+
+                    Button(
+                        onClick = {
+                            procesarAccionConOrigen(
+                                AccionControl.REPETIR,
+                                OrigenEntrada.TOQUE
+                            )
+                        },
+                        modifier = Modifier.weight(1f).sizeIn(minWidth = 56.dp, minHeight = 56.dp)
+                    ) {
+                        Text("REPÍTEMELO")
                     }
 
                    Button(

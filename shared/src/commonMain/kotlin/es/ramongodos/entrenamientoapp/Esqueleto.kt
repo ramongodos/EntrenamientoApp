@@ -64,7 +64,7 @@ fun CamaraConEsqueleto(postura: Postura?, alDetectar: (Postura) -> Unit) {
                     val pb = p.visible(b) ?: continue
                     drawLine(Color.Cyan, pa.enPantalla(), pb.enPantalla(), strokeWidth = 4f)
                 }
-                p.puntos.values.filter { it.confianza > 0.6f }
+                p.puntos.values.filter { it.confianza > 0.7f }
                     .forEach { drawCircle(Color.White, 4f, it.enPantalla()) }
             }
 

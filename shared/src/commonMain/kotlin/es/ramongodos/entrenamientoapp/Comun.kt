@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 
 enum class PantallaApp {
@@ -84,3 +85,18 @@ fun MenuApp() {
         }
     }
 }
+
+//
+//@Composable
+//@Preview
+//fun previewPantalla(){
+//    var pantalla by remember { mutableStateOf(PantallaApp.INICIO) }
+//    var repeticionesTotales by remember { mutableStateOf(0) }
+//    var ejerciciosCompletados by remember { mutableStateOf(0) }
+//    var rutinaSeleccionada by remember { mutableStateOf(Rutina.SUAVE) }
+//    var segundosEntrenados by remember { mutableIntStateOf(0) }
+//
+//    PantallaInicio(
+//        onIniciarRutina = {
+//        })
+//}

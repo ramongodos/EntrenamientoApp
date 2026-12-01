@@ -22,6 +22,7 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(compose.components.uiToolingPreview)
 
 
         }
@@ -35,6 +36,7 @@ kotlin {
             implementation(libs.camerax.lifecycle)
             implementation(libs.camerax.view)
             implementation(libs.mlkit.pose)
+            implementation(compose.components.uiToolingPreview)
 
         }
         jvmMain.dependencies {

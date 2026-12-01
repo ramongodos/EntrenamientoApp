@@ -11,7 +11,7 @@ class Punto(val x: Float, val y: Float, val confianza: Float)
 /** Lo que devuelve el modelo en cada imagen. Vacío si no hay nadie. */
 class Postura(val puntos: Map<Parte, Punto>) {
 
-    fun visible(parte: Parte): Punto? = puntos[parte]?.takeIf { it.confianza > 0.6f }
+    fun visible(parte: Parte): Punto? = puntos[parte]?.takeIf { it.confianza > 0.7f }
 }
 
 

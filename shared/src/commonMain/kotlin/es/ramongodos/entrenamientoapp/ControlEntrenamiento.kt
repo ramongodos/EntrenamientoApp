@@ -10,7 +10,7 @@ enum class AccionControl {
     TERMINAR,
     AYUDA,
     FAVORITO_RESUMEN,
-
+    REPETIR,
 
     SUMA_REPETICION,
 
