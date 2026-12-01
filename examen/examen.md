@@ -40,4 +40,27 @@ El usuario notaría que el sistema es más inestable a la hora de detectarle el 
 Para el reconocimiento de voz usamos Voks para escritorio y SpeechRecognizer en android.
 Para la camara usamos el Kit Pose detector MediaPipe de google en android y MediaPipe a secas en escritorio.
 
-## 2.2
+
+
+## Codigo cambiado en general:
+1.algo 
+pantallas.kt toda la función Pantalla inicio
+
+2.1 
+En marcador encuadre.kt 28
+Esqueleto.kt 67
+Cuerpo.kt 14
+
+2.2
+Añadido en VOZ: en enum EstadoVoz 
+
+2.3
+Añadido en Pantallamultimodal.kt procesarAccionConOrigen Dentro del when: lineas 120-124
+En orden Entrenamiento: Lineas 12, 24-25, 38
+ControlEntrenamiento.kt: linea 13
+
+
+
+2.4
+Añadido ejercicio Media sentadilla en Rutinas.kt TipoEjercicio (MEDIA_SENTADILLA)
+Y como paso de rutina en ambas suave e intensa
