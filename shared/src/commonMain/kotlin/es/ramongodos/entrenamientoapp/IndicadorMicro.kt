@@ -1,54 +1,61 @@
 package es.ramongodos.entrenamientoapp
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 
-///**
-// * El componente «IndicadorMicro» de Figma: un punto de color y un texto.
-// *   Parado     → gris   «Pulsa el botón y habla»
-// *   Escuchando → rojo   «Te escucho…»
-// *   Procesando → ámbar  «Pensando…»
-// * Si hay error, debajo aparece el motivo en rojo.
-// */
-//@Composable
-//fun IndicadorMicro(estado: EstadoVoz, error: String?) {
-//    val (color, texto) = when (estado) {
-//        EstadoVoz.PARADO -> Color(0xFF9E9E9E) to "Pulsa el botón y habla"
-//        EstadoVoz.ESCUCHANDO -> Color(0xFFD32F2F) to "Te escucho…"
-//        EstadoVoz.PROCESANDO -> Color(0xFFFFA000) to "Pensando…"
-//    }
-//    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-//        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-//            Box(Modifier.size(16.dp).background(color, CircleShape))
-//            Text(texto, style = MaterialTheme.typography.titleMedium)
-//        }
-//        if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
-//    }
-//}
-//
-//fun procesarTextoVoz(texto: String): AccionControl? {
-//    val textoLimpio = texto.lowercase().trim()
-//
-//    return when {
-//        // Mapeo Requisito 3 para Voz
-//        textoLimpio.contains("empezar") || textoLimpio.contains("sigue") -> AccionControl.EMPEZAR_SEGUIR
-//        textoLimpio.contains("pausa") || textoLimpio.contains("para") -> AccionControl.PAUSA
-//        textoLimpio.contains("siguiente") -> AccionControl.SIGUIENTE_EJERCICIO
-//        textoLimpio.contains("terminar") -> AccionControl.TERMINAR
-//        textoLimpio.contains("ayuda") -> AccionControl.AYUDA
-//        textoLimpio.contains("favorito") || textoLimpio.contains("quitar") -> AccionControl.FAVORITO_RESUMEN
-//        else -> null // Si dice algo no reconocido, no hace nada
-//    }
-//}
+/** Los cinco estados que se ven en el indicador de voz (el reconocedor tiene tres; el error y «hablando» se suman). */
+enum class EstadoIndicador(val texto: String, val fondo: Color, val colorTexto: Color) {
+    PARADO("Micrófono en espera", ColoresEstado.Neutro, Color.White),
+    ESCUCHANDO("Te escucho", ColoresEstado.Correcto, Color.White),
+    PROCESANDO("Procesando lo que has dicho…", ColoresEstado.Aviso, ColoresEstado.TextoSobreAviso),
+    HABLANDO("Hablando: no te oigo ahora", ColoresEstado.Habla, Color.White),
+    ERROR("Problema con el micrófono", ColoresEstado.Error, Color.White),
+}
+
+fun estadoIndicador(estado: EstadoVoz, error: String?, hablando: Boolean): EstadoIndicador = when {
+    error != null -> EstadoIndicador.ERROR
+    hablando -> EstadoIndicador.HABLANDO
+    estado == EstadoVoz.ESCUCHANDO -> EstadoIndicador.ESCUCHANDO
+    estado == EstadoVoz.PROCESANDO -> EstadoIndicador.PROCESANDO
+    else -> EstadoIndicador.PARADO
+}
+
+/**
+ * El componente «IndicadorMicro» de Figma. Estado con COLOR Y TEXTO y región viva: el lector de pantalla
+ * anuncia cuando el micrófono pasa de escuchar a procesar, o cuando falla.
+ * @param ayuda las palabras que valen en esta pantalla, p. ej. «pausa · sigue · siguiente».
+ */
+@Composable
+fun IndicadorMicro(
+    estado: EstadoVoz,
+    error: String?,
+    hablando: Boolean,
+    ultimaOrden: RegistroOrden?,
+    ayuda: String,
+    modifier: Modifier = Modifier,
+) {
+    val e = estadoIndicador(estado, error, hablando)
+    Column(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        EtiquetaEstado("🎤 ${e.texto}", e.fondo, e.colorTexto)
+        if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        Text("Di: $ayuda", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            if (ultimaOrden == null) "Aún no has dado ninguna orden"
+            else "Última orden: ${ultimaOrden.accion.etiqueta} (por ${ultimaOrden.origen.etiqueta.lowercase()})",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}

@@ -1,5 +1,6 @@
 package es.ramongodos.entrenamientoapp
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -8,8 +9,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.PoseLandmark
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
-
-
 
 // Qué constante de ML Kit corresponde a cada parte.
 private val PARTES = mapOf(
@@ -21,7 +20,8 @@ private val PARTES = mapOf(
     Parte.TOBILLO_IZQ to PoseLandmark.LEFT_ANKLE, Parte.TOBILLO_DER to PoseLandmark.RIGHT_ANKLE,
 )
 
-private class AnalizadorPostura : Analizador<Postura> {
+/** (Tema 6) Cuerpo con ML Kit Pose. */
+internal class AnalizadorPostura : Analizador<Postura> {
     private val detector = PoseDetection.getClient(
         PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()
     )
@@ -39,6 +39,17 @@ private class AnalizadorPostura : Analizador<Postura> {
     override fun cerrar() = detector.close()
 }
 
+/** Cuerpo y mano de la MISMA imagen: una sola cámara frontal sirve para contar y para los gestos. */
+private class AnalizadorEntrenamiento(context: Context) : Analizador<Deteccion> {
+    private val cuerpo = AnalizadorPostura()
+    private val mano = AnalizadorGestos(context)
+
+    override fun analizar(imagen: Bitmap, instanteMs: Long) =
+        Deteccion(cuerpo.analizar(imagen, instanteMs), mano.analizar(imagen, instanteMs))
+
+    override fun cerrar() { cuerpo.cerrar(); mano.cerrar() }
+}
+
 @Composable
-actual fun CamaraPostura(modifier: Modifier, alDetectar: (Postura) -> Unit) =
-    CamaraAnalizada(modifier, { AnalizadorPostura() }, alDetectar)
+actual fun CamaraEntrenamiento(modifier: Modifier, alDetectar: (Deteccion) -> Unit) =
+    CamaraAnalizada(modifier, { AnalizadorEntrenamiento(it) }, alDetectar)

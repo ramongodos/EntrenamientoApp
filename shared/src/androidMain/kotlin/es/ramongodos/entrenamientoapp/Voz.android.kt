@@ -9,6 +9,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -35,7 +36,11 @@ private class ReconocedorAndroid(private val context: Context) : Reconocedor {
 
     var pendiente: ((String) -> Unit)? = null
 
+    /** true desde que se pide escuchar hasta que llega el resultado o el error: evita pedirlo dos veces seguidas (ERROR_RECOGNIZER_BUSY). */
+    private var ocupado = false
+
     override fun escuchar(alTerminar: (String) -> Unit) {
+        if (ocupado) return
         error = null
         if (sistema == null) {
             error = "Este dispositivo no tiene reconocimiento de voz. En el emulador usa una imagen con Google Play."
@@ -49,16 +54,19 @@ private class ReconocedorAndroid(private val context: Context) : Reconocedor {
             return
         }
 
+        ocupado = true
         // 1. Qué hacer en cada momento de la escucha.
         sistema.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { estado = EstadoVoz.ESCUCHANDO }
             override fun onEndOfSpeech() { estado = EstadoVoz.PROCESANDO }
             override fun onResults(results: Bundle?) {
+                ocupado = false
                 estado = EstadoVoz.PARADO
                 val frases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 alTerminar(frases?.firstOrNull() ?: "")
             }
             override fun onError(codigo: Int) {
+                ocupado = false
                 estado = EstadoVoz.PARADO
                 when (codigo) {
                     // No ha oído nada o nada reconocible: no es un fallo, se entrega "".
@@ -106,21 +114,44 @@ actual fun rememberReconocedor(): Reconocedor {
     return reconocedor
 }
 
+/** Habla con el motor de voz de Android y avisa de cuándo está hablando (el micrófono se calla entonces). */
+private class HablanteAndroid(context: Context) : Hablante {
+    override var hablando by mutableStateOf(false)
+        private set
+
+    private var motor: TextToSpeech? = null
+    private var contador = 0
+    private var idActual = ""
+
+    init {
+        // Cuando el motor de voz está listo, se le pone el idioma español.
+        motor = TextToSpeech(context) { ok ->
+            if (ok == TextToSpeech.SUCCESS) motor?.language = Locale.forLanguageTag("es-ES")
+        }
+        motor?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            // Solo cuenta el final de la frase ACTUAL: al cortar una con otra, la vieja no apaga el aviso de la nueva.
+            override fun onDone(utteranceId: String?) { if (utteranceId == idActual) hablando = false }
+            @Deprecated("Lo exige la interfaz; Android moderno llama a la otra versión.")
+            override fun onError(utteranceId: String?) { if (utteranceId == idActual) hablando = false }
+        })
+    }
+
+    fun cerrar() { motor?.stop(); motor?.shutdown() }
+
+    // QUEUE_FLUSH: si estaba diciendo otra cosa, la corta y dice esta.
+    override fun decir(texto: String) {
+        idActual = "respuesta-${contador++}"
+        hablando = true
+        val r = motor?.speak(texto, TextToSpeech.QUEUE_FLUSH, null, idActual)
+        if (r != TextToSpeech.SUCCESS) hablando = false
+    }
+}
+
 @Composable
 actual fun rememberHablante(): Hablante {
     val context = LocalContext.current
-    val tts = remember {
-        var motor: TextToSpeech? = null
-        // Cuando el motor de voz está listo, se le pone el idioma español.
-        TextToSpeech(context) { ok ->
-            if (ok == TextToSpeech.SUCCESS) motor?.language = Locale.forLanguageTag("es-ES")
-        }.also { motor = it }
-    }
-    DisposableEffect(Unit) { onDispose { tts.shutdown() } }
-    return remember {
-        object : Hablante {
-            // QUEUE_FLUSH: si estaba diciendo otra cosa, la corta y dice esta.
-            override fun decir(texto: String) { tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "respuesta") }
-        }
-    }
+    val hablante = remember { HablanteAndroid(context) }
+    DisposableEffect(Unit) { onDispose { hablante.cerrar() } }
+    return hablante
 }

@@ -22,6 +22,9 @@ interface Reconocedor {
 
 /** Convierte texto en voz: la app contesta hablando. */
 interface Hablante {
+    /** True mientras la app habla. Es estado de Compose. El micrófono no escucha entonces, para no obedecerse a sí misma. */
+    val hablando: Boolean
+    /** Dice [texto]; si estaba diciendo otra cosa, la corta. */
     fun decir(texto: String)
 }
 

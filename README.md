@@ -1,6 +1,6 @@
 # EntrenamientoApp
 
-Aplicación multiplataforma (**Android** y **Escritorio JVM**)
+Aplicación multiplataforma (**Android** y **Escritorio JVM**) desarrollada en **Kotlin Multiplatform + Compose Multiplatform** 
 
 Permite realizar rutinas de ejercicio en casa a 2–3 metros de distancia combinando **órdenes por voz**, **detección de postura por cámara** y **controles táctiles**.
 
@@ -23,8 +23,16 @@ Permite realizar rutinas de ejercicio en casa a 2–3 metros de distancia combin
 
 
 ## Cómo ejecutarlo
+Necesita Internet la primera vez (descarga modelos).
+- **Android** (móvil real; la RA necesita ARCore): abrir en Android Studio y ejecutar `androidApp`. Gradle descarga `gesture_recognizer.task`.
+- **Escritorio:** `  ./gradlew :desktopApp:clean :desktopApp:run --refresh-dependencies`. Gradle descarga los modelos en `~/.di-modelos` (cuerpo, mano, cara) y `~/.vosk` (voz). En Linux, para que la app hable: `sudo apt install espeak-ng`.
+  - La Zona RA de escritorio usa un marcador impreso: imprime `docs/marcador_7.png` con el cuadrado negro de **15 cm**.
+  - Sin cámara: interruptores «Sin cámara» (maniquí con gestos simulados en Entrenamiento, deslizador de sonrisa en Resumen, imagen de prueba en la Zona RA).
+- **Tests:** `./gradlew :shared:jvmTest`.
+
+## Consejos para la grabación
+Móvil a 2–3 m, luz frontal, cuerpo entero en el encuadre (el marcador debe ponerse verde: «¡Te veo perfecto!»). Los gestos se detectan peor a distancia: acerca la mano al pecho y mantén el gesto un segundo. Android puede emitir un pitido del sistema cada vez que el reconocedor vuelve a escuchar.
 
 - **Android**: abrir el proyecto en Android Studio / IntelliJ IDEA y ejecutar
 - **Ordenador (JVM)**: ejecutar desde terminal con:
   ```bash
-  ./gradlew :desktopApp:clean :desktopApp:run --refresh-dependencies

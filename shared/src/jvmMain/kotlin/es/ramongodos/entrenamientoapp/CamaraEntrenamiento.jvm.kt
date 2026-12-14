@@ -13,10 +13,10 @@ private val PARTES = mapOf(
 )
 
 /**
- * Escritorio: el mismo modelo que usa MediaPipe (versión ONNX de OpenCV Zoo), ejecutado con OpenCV.
+ * (Tema 6) Escritorio: el mismo modelo que usa MediaPipe (versión ONNX de OpenCV Zoo), ejecutado con OpenCV.
  * Funciona bien si la persona ocupa casi toda la imagen, como al entrenar delante de la cámara.
  */
-private class AnalizadorPosturaEscritorio : AnalizadorEscritorio<Postura> {
+internal class AnalizadorPosturaEscritorio : AnalizadorEscritorio<Postura> {
     private val red = Dnn.readNet(modelo("pose_estimation_mediapipe_2023mar.onnx"))
 
     override fun analizar(imagen: Mat): Postura {
@@ -36,6 +36,23 @@ private class AnalizadorPosturaEscritorio : AnalizadorEscritorio<Postura> {
     }
 }
 
+/**
+ * Cuerpo y mano de la MISMA imagen de la webcam. La mano son dos modelos más, así que se analiza una imagen
+ * de cada dos y se repite el último gesto entre medias: el ordenador sigue yendo fluido.
+ */
+private class AnalizadorEntrenamientoEscritorio : AnalizadorEscritorio<Deteccion> {
+    private val cuerpo = AnalizadorPosturaEscritorio()
+    private val mano = AnalizadorGestosEscritorio()
+    private var contador = 0
+    private var ultimoGesto = Gesto("None", 0f)
+
+    override fun analizar(imagen: Mat): Deteccion {
+        val postura = cuerpo.analizar(imagen)
+        if (contador++ % 2 == 0) ultimoGesto = mano.analizar(imagen)
+        return Deteccion(postura, ultimoGesto)
+    }
+}
+
 @Composable
-actual fun CamaraPostura(modifier: Modifier, alDetectar: (Postura) -> Unit) =
-    CamaraWeb(modifier, crearAnalizador = { AnalizadorPosturaEscritorio() }, alResultado = alDetectar)
+actual fun CamaraEntrenamiento(modifier: Modifier, alDetectar: (Deteccion) -> Unit) =
+    CamaraWeb(modifier, crearAnalizador = { AnalizadorEntrenamientoEscritorio() }, alResultado = alDetectar)
