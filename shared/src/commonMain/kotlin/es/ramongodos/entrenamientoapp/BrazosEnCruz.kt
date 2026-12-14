@@ -12,7 +12,10 @@ fun brazosEnCruz(p: Postura): Boolean {
     return alturaOk && separadas
 }
 
-/** Cuenta cuánto tiempo seguido se mantiene una postura. Avisa una vez al llegar a [duracionMs]. */
+/**
+ * Cuenta cuánto tiempo seguido se mantiene algo (una postura, una sonrisa…). Avisa UNA vez al llegar a
+ * [duracionMs] y no vuelve a avisar hasta que se suelta: así mantener los brazos en cruz no dispara cien órdenes.
+ */
 class PosturaMantenida(private val duracionMs: Long = 2000) {
     private var desde: Long? = null
     private var avisado = false
@@ -27,4 +30,9 @@ class PosturaMantenida(private val duracionMs: Long = 2000) {
         if (progreso >= 1f && !avisado) { avisado = true; return true }
         return false
     }
+
+    fun reiniciar() { desde = null; avisado = false; progreso = 0f }
 }
+
+/** La misma cuenta, usada para la sonrisa del Resumen (0,8 s) y para los brazos en cruz (2 s). */
+typealias Mantenida = PosturaMantenida

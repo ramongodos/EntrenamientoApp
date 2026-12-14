@@ -1,4 +1,4 @@
-rootProject.name = "Tema5"
+rootProject.name = "EntrenamientoApp"
 
 pluginManagement {
     repositories {

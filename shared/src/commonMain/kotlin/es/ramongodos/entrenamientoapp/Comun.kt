@@ -1,85 +1,94 @@
 package es.ramongodos.entrenamientoapp
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
+private fun claveFavorita(r: Rutina) = "favorita_${r.name}"
 
-enum class PantallaApp {
-    INICIO,
-    ENTRENANDO,
-    RESUMEN,
-}
-
+/**
+ * Navegación de la app: Inicio → (Zona RA) → Entrenamiento → Resumen.
+ * Hay UN solo [ControlEntrenamiento] para toda la app, así el plazo de 1 s vale entre pantallas y el
+ * historial de órdenes es único. Antes de usar la cámara trasera (o de volver a la frontal) se pasa por
+ * una pantalla que lo explica, y que además da tiempo a que se apague la cámara anterior.
+ */
 @Composable
 fun MenuApp() {
-    var pantalla by remember { mutableStateOf(PantallaApp.INICIO) }
-    var repeticionesTotales by remember { mutableStateOf(0) }
-    var ejerciciosCompletados by remember { mutableStateOf(0) }
-    var rutinaSeleccionada by remember { mutableStateOf(Rutina.SUAVE) }
-    var segundosEntrenados by remember { mutableIntStateOf(0) }
+    val control = remember { ControlEntrenamiento() }
+    val almacen = rememberAlmacen()
 
-    val reiniciarMetricas = {
-        repeticionesTotales = 0
-        ejerciciosCompletados = 0
-        segundosEntrenados = 0
+    var pantalla by remember { mutableStateOf(PantallaApp.INICIO) }
+    var transicion by remember { mutableStateOf<Transicion?>(null) }
+    var rutina by remember { mutableStateOf(Rutina.SUAVE) }
+    var resultado by remember { mutableStateOf<ResultadoSesion?>(null) }
+    var favoritas by remember { mutableStateOf(Rutina.entries.filter { almacen.leer(claveFavorita(it)) }.toSet()) }
+
+    fun navegar(destino: PantallaApp) {
+        val de = camaraDe(pantalla)
+        val a = camaraDe(destino)
+        if (necesitaExplicacion(de, a)) {
+            transicion = Transicion(destino, de, a)
+            pantalla = PantallaApp.TRANSICION
+        } else {
+            pantalla = destino
+        }
     }
 
-    MaterialTheme {
-        when (pantalla) {
-            PantallaApp.INICIO -> {
-                PantallaInicio(
-                    onIniciarRutina = { rutinaElegida ->
-                        rutinaSeleccionada = rutinaElegida
-                        reiniciarMetricas()
-                        pantalla = PantallaApp.ENTRENANDO
-                    },
+    TemaEntrenamiento {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            when (pantalla) {
+                PantallaApp.INICIO -> PantallaInicio(
+                    rutina = rutina,
+                    favoritas = favoritas,
+                    alElegirRutina = { rutina = it },
+                    alEntrenar = { navegar(PantallaApp.ENTRENANDO) },
+                    alIrAZonaRA = { navegar(PantallaApp.ZONA_RA) },
                 )
-            }
 
-            PantallaApp.ENTRENANDO -> {
-                PantallaMultimodal(
-                    rutina = rutinaSeleccionada,
-                    segundosEntrenados = segundosEntrenados,
-                    onSegundoTranscurrido = { segundosEntrenados++ },
-                    onRepeticionSumada = { repeticionesTotales++ },
-                    onEjercicioCompletado = { ejerciciosCompletados++ },
-                    onTerminarSesion = { pantalla = PantallaApp.RESUMEN },
+                PantallaApp.ZONA_RA -> PantallaZonaRA(
+                    control = control,
+                    alVolver = { navegar(PantallaApp.INICIO) },
+                    alEntrenar = { navegar(PantallaApp.ENTRENANDO) },
                 )
-            }
 
-            PantallaApp.RESUMEN -> {
-                PantallaResumen(
-                    repeticionesTotales = repeticionesTotales,
-                    ejerciciosCompletados = ejerciciosCompletados,
-                    segundosEntrenados = segundosEntrenados,
-                    onRepetir = {
-                        reiniciarMetricas()
-                        pantalla = PantallaApp.ENTRENANDO
-                    },
-                    onVolverInicio = {
-                        reiniciarMetricas()
-                        pantalla = PantallaApp.INICIO
-                    },
+                PantallaApp.TRANSICION -> {
+                    val t = transicion
+                    if (t == null) pantalla = PantallaApp.INICIO
+                    else PantallaTransicion(
+                        transicion = t,
+                        alContinuar = { pantalla = t.destino },
+                        alCancelar = { pantalla = PantallaApp.INICIO },
+                    )
+                }
+
+                PantallaApp.ENTRENANDO -> PantallaMultimodal(
+                    rutina = rutina,
+                    control = control,
+                    alTerminar = { resultado = it; pantalla = PantallaApp.RESUMEN },
                 )
+
+                PantallaApp.RESUMEN -> {
+                    val r = resultado
+                    if (r == null) pantalla = PantallaApp.INICIO
+                    else PantallaResumen(
+                        resultado = r,
+                        favorita = r.rutina in favoritas,
+                        alFavorito = { origen ->
+                            if (control.procesarAccion(AccionControl.FAVORITO_RESUMEN, origen)) {
+                                almacen.guardar(claveFavorita(r.rutina), true)
+                                favoritas = favoritas + r.rutina
+                            }
+                        },
+                        alRepetir = { rutina = r.rutina; pantalla = PantallaApp.ENTRENANDO },
+                        alVolverInicio = { pantalla = PantallaApp.INICIO },
+                    )
+                }
             }
         }
     }

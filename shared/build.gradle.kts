@@ -22,8 +22,6 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
             implementation(libs.kotlinx.coroutines.core)
-
-
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -33,9 +31,12 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             implementation(libs.camerax.camera2)
             implementation(libs.camerax.lifecycle)
+            implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.camerax.view)
-            implementation(libs.mlkit.pose)
-
+            implementation(libs.mlkit.pose)        // Tema 6: cuerpo
+            implementation(libs.mlkit.face)        // Tema 7: sonrisa
+            implementation(libs.mediapipe.tasks.vision)   // Tema 7: gestos
+            implementation(libs.sceneview.ar)      // Tema 8: realidad aumentada (ARCore)
         }
         jvmMain.dependencies {
             implementation(libs.opencv)

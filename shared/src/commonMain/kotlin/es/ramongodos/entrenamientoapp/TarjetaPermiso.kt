@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -32,9 +33,9 @@ fun TarjetaPermiso(
 ) {
     // Variables de color de Figma: fondo de cada variante.
     val fondo = when (estado) {
-        EstadoPermiso.SIN_PEDIR -> Color(0xFFFFF3E0)
-        EstadoPermiso.CONCEDIDO -> Color(0xFF91FFF2)
-        EstadoPermiso.DENEGADO -> Color(0xFFFF9797)
+        EstadoPermiso.SIN_PEDIR -> PaletaApp.Crema
+        EstadoPermiso.CONCEDIDO -> PaletaApp.TurquesaPermiso
+        EstadoPermiso.DENEGADO -> PaletaApp.Salmon
     }
     val titulo = when (estado) {
         EstadoPermiso.SIN_PEDIR -> "Necesito el $recurso"
@@ -42,18 +43,18 @@ fun TarjetaPermiso(
         EstadoPermiso.DENEGADO -> "Has rechazado el $recurso"
     }
     Column(
-        Modifier.fillMaxWidth().background(fondo, RoundedCornerShape(16.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(fondo, RoundedCornerShape(16.dp)).padding(16.dp).regionViva(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(titulo, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (estado != EstadoPermiso.CONCEDIDO) Text(motivo, fontSize = 16.sp)
+        // Texto oscuro fijo: los fondos pastel de Figma no cambian con el tema.
+        Text(titulo, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PaletaApp.TextoSobreClaro)
+        if (estado != EstadoPermiso.CONCEDIDO) Text(motivo, fontSize = 16.sp, color = PaletaApp.TextoSobreClaro)
         when (estado) {
-            EstadoPermiso.SIN_PEDIR -> Button(onClick = alPedir) { Text("Permitir $recurso") }
+            EstadoPermiso.SIN_PEDIR -> Button(onClick = alPedir, modifier = Modifier.heightIn(min = 56.dp)) { Text("Permitir $recurso") }
             EstadoPermiso.DENEGADO -> {
-
-                Button(onClick = alPedir) { Text("Volver a pedir permiso") }
-                Text("Si no aparece la pregunta, pulsa Abrir Ajustes y permítelo allí", fontSize = 16.sp)
-                Button(onClick = alAbrirAjustes) { Text("Abrir Ajustes") }
+                Button(onClick = alPedir, modifier = Modifier.heightIn(min = 56.dp)) { Text("Volver a pedir permiso") }
+                Text("Si no aparece la pregunta, pulsa Abrir Ajustes y permítelo allí", fontSize = 16.sp, color = PaletaApp.TextoSobreClaro)
+                Button(onClick = alAbrirAjustes, modifier = Modifier.heightIn(min = 56.dp)) { Text("Abrir Ajustes") }
             }
             EstadoPermiso.CONCEDIDO -> {}
         }

@@ -11,6 +11,7 @@ import org.vosk.LogLevel
 import org.vosk.Model
 import org.vosk.Recognizer
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.swing.SwingUtilities
@@ -82,22 +83,36 @@ actual fun rememberReconocedor(): Reconocedor {
     return r
 }
 
-/** La app habla con la voz del sistema operativo. */
-@Composable
-actual fun rememberHablante(): Hablante = remember {
-    object : Hablante {
-        override fun decir(texto: String) {
-            val so = System.getProperty("os.name").lowercase()
-            val orden = when {
-                so.contains("win") -> listOf(
-                    "powershell", "-Command",
-                    "Add-Type -AssemblyName System.Speech; " +
-                        "(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('${texto.replace("'", "")}')",
-                )
-                so.contains("mac") -> listOf("say", "-v", "Monica", texto)
-                else -> listOf("espeak-ng", "-v", "es", texto)          // Linux: sudo apt install espeak-ng
-            }
-            runCatching { ProcessBuilder(orden).start() }
+/** La app habla con la voz del sistema operativo y avisa de cuándo está hablando (el micrófono se calla entonces). */
+private class HablanteEscritorio : Hablante {
+    override var hablando by mutableStateOf(false)
+        private set
+
+    private val activos = AtomicInteger(0)
+    private var ultimo: Process? = null
+
+    override fun decir(texto: String) {
+        val so = System.getProperty("os.name").lowercase()
+        val orden = when {
+            so.contains("win") -> listOf(
+                "powershell", "-Command",
+                "Add-Type -AssemblyName System.Speech; " +
+                    "(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('${texto.replace("'", "")}')",
+            )
+            so.contains("mac") -> listOf("say", "-v", "Monica", texto)
+            else -> listOf("espeak-ng", "-v", "es", texto)          // Linux: sudo apt install espeak-ng
+        }
+        ultimo?.destroy()                                            // como QUEUE_FLUSH: corta lo anterior
+        val proceso = runCatching { ProcessBuilder(orden).start() }.getOrNull() ?: return
+        ultimo = proceso
+        activos.incrementAndGet()
+        hablando = true
+        thread(isDaemon = true) {
+            runCatching { proceso.waitFor() }
+            if (activos.decrementAndGet() == 0) hablando = false
         }
     }
 }
+
+@Composable
+actual fun rememberHablante(): Hablante = remember { HablanteEscritorio() }

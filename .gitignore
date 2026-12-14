@@ -7,3 +7,4 @@
 /shared/build/
 /shared/build/classes/kotlin/android/main/
 /shared/build/classes/kotlin/jvm/main/
+/androidApp/src/main/assets/gesture_recognizer.task

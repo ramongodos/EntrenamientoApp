@@ -2,25 +2,18 @@ package es.ramongodos.entrenamientoapp
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private val HUESOS = listOf(
@@ -33,47 +26,42 @@ private val HUESOS = listOf(
 )
 
 /**
- * Cámara con el esqueleto y el marcador de encuadre encima. La usan todos los pasos del tema.
- * Con el interruptor «Sin cámara» se usa el maniquí (Maniqui.kt): dos deslizadores mueven la rodilla
- * y los brazos, y [alDetectar] recibe la postura igual que si viniera de la cámara.
+ * Cámara FRONTAL con el esqueleto y el marcador de encuadre encima. El borde cambia de color con el encuadre
+ * (rojo / amarillo / verde) y el texto del marcador lo dice con palabras.
+ * [modifier] debe darle proporción 3:4 (así coinciden los puntos del modelo con la imagen).
+ * Con [usarCamara] = false no se enciende la cámara: la postura llega del maniquí (SimulacionEntrenamiento).
  */
 @Composable
-fun CamaraConEsqueleto(postura: Postura?, alDetectar: (Postura) -> Unit) {
-    var sinCamara by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Switch(checked = sinCamara, onCheckedChange = { sinCamara = it })
-        Text("Sin cámara: usar el maniquí")
-    }
-    if (sinCamara) Maniqui(alDetectar)
-
-    Row(modifier = Modifier.padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly) {
-        Box(
-            modifier = Modifier
-                .width(80.dp)
-                .aspectRatio(3f / 4f)
-                .background(Color.DarkGray)
-        ) {
-            if (!sinCamara) CamaraPostura(Modifier.fillMaxSize(), alDetectar)
-            Canvas(Modifier.fillMaxSize()) {
-                val p = postura ?: return@Canvas
-                fun Punto.enPantalla() = Offset(x * size.width, y * size.height)
-                for ((a, b) in HUESOS) {
-                    val pa = p.visible(a) ?: continue
-                    val pb = p.visible(b) ?: continue
-                    drawLine(Color.Cyan, pa.enPantalla(), pb.enPantalla(), strokeWidth = 4f)
-                }
-                p.puntos.values.filter { it.confianza > 0.6f }
-                    .forEach { drawCircle(Color.White, 4f, it.enPantalla()) }
-            }
-
-        }
-        Box() {
-            MarcadorEncuadre(
-                encuadre(postura),
-                Modifier.align(Alignment.TopCenter).padding(20.dp)
+fun CamaraConEsqueleto(
+    postura: Postura?,
+    usarCamara: Boolean,
+    modifier: Modifier = Modifier,
+    alDetectar: (Deteccion) -> Unit,
+) {
+    val estadoEncuadre = encuadre(postura)
+    Box(modifier.background(PaletaApp.FondoCamara)) {
+        if (usarCamara) {
+            CamaraEntrenamiento(Modifier.fillMaxSize(), alDetectar)
+        } else {
+            Text(
+                "Cámara apagada: modo de prueba con el maniquí",
+                color = PaletaApp.Blanco,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center).padding(16.dp),
             )
         }
+        Canvas(Modifier.fillMaxSize()) {
+            val p = postura ?: return@Canvas
+            fun Punto.enPantalla() = Offset(x * size.width, y * size.height)
+            for ((a, b) in HUESOS) {
+                val pa = p.visible(a) ?: continue
+                val pb = p.visible(b) ?: continue
+                drawLine(PaletaApp.CianEsqueleto, pa.enPantalla(), pb.enPantalla(), strokeWidth = 6f)
+            }
+            p.puntos.values.filter { it.confianza > 0.6f }
+                .forEach { drawCircle(PaletaApp.Blanco, 6f, it.enPantalla()) }
+        }
+        Box(Modifier.fillMaxSize().border(4.dp, estadoEncuadre.color))   // borde del encuadre, sobre el vídeo
+        MarcadorEncuadre(estadoEncuadre, Modifier.align(Alignment.BottomCenter).padding(8.dp))
     }
 }
